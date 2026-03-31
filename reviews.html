@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SentimentNexus — Reviews</title>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&family=Exo+2:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:       #070e1a;
+      --bg-card:  #0b1626;
+      --bg-deep:  #081020;
+      --border:   rgba(0,220,190,0.15);
+      --border-h: rgba(0,220,190,0.45);
+      --cyan:     #00dcbe;
+      --amber:    #ffb627;
+      --red:      #ff4d6d;
+      --green:    #3dffa0;
+      --txt:      #ddeeff;
+      --muted:    #5a7590;
+      --mono:     'Share Tech Mono', monospace;
+      --disp:     'Exo 2', sans-serif;
+      --ui:       'Rajdhani', sans-serif;
+
+      /* Sentiment colours */
+      --pos-bg:   rgba(61,255,160,0.08);
+      --pos-bdr:  rgba(61,255,160,0.35);
+      --pos-txt:  #3dffa0;
+      --neu-bg:   rgba(0,220,190,0.08);
+      --neu-bdr:  rgba(0,220,190,0.35);
+      --neu-txt:  #00dcbe;
+      --neg-bg:   rgba(255,77,109,0.08);
+      --neg-bdr:  rgba(255,77,109,0.35);
+      --neg-txt:  #ff4d6d;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--txt); font-family: var(--ui); min-height: 100vh; }
+
+    /* ── Topbar ── */
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2rem; height: 56px;
+      background: rgba(7,14,26,0.97);
+      border-bottom: 1px solid var(--border);
+    }
+    .logo { display: flex; align-items: center; gap: 0.65rem; text-decoration: none; }
+    .logo-dot {
+      width: 28px; height: 28px; border-radius: 6px;
+      border: 1.5px solid var(--cyan);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .logo-dot::before {
+      content: ''; width: 8px; height: 8px;
+      border-radius: 50%; background: var(--cyan);
+    }
+    .logo-name {
+      font-family: var(--disp); font-weight: 700;
+      font-size: 1.05rem; letter-spacing: 0.06em; color: var(--txt);
+    }
+    .logo-name span { color: var(--cyan); }
+
+    .back-btn {
+      display: flex; align-items: center; gap: 0.5rem;
+      font-family: var(--mono); font-size: 0.68rem;
+      color: var(--muted); cursor: pointer;
+      border: 1px solid var(--border); border-radius: 6px;
+      padding: 0.35rem 0.9rem;
+      transition: color 0.2s, border-color 0.2s;
+      text-decoration: none;
+    }
+    .back-btn:hover { color: var(--cyan); border-color: var(--border-h); }
+
+    /* ── Page wrapper ── */
+    .page { max-width: 1000px; margin: 0 auto; padding: 2rem 2rem 4rem; }
+
+    /* ── Business header ── */
+    .biz-header {
+      display: flex; gap: 1.5rem; align-items: flex-start;
+      padding: 1.5rem; margin-bottom: 1.8rem;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .biz-header-img {
+      width: 110px; height: 90px; border-radius: 8px;
+      object-fit: cover; flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--bg-deep);
+    }
+    .biz-header-img.placeholder {
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem; opacity: 0.25; color: var(--muted);
+    }
+    .biz-header-info { flex: 1; }
+    .biz-header-tag {
+      font-family: var(--mono); font-size: 0.62rem; color: var(--cyan);
+      letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 0.4rem;
+    }
+    .biz-header-name {
+      font-family: var(--disp); font-weight: 700;
+      font-size: 1.4rem; line-height: 1.2; margin-bottom: 0.5rem;
+    }
+    .biz-header-addr {
+      font-family: var(--mono); font-size: 0.68rem; color: var(--muted);
+      display: flex; gap: 0.4rem; align-items: flex-start; line-height: 1.5;
+    }
+    .biz-header-addr .pin { color: var(--red); flex-shrink: 0; }
+    .biz-rating {
+      display: flex; align-items: center; gap: 0.5rem; margin-top: 0.7rem;
+    }
+    .rating-badge {
+      font-family: var(--mono); font-size: 0.85rem; font-weight: bold;
+      color: var(--amber); border: 1px solid var(--amber);
+      border-radius: 6px; padding: 0.18rem 0.6rem;
+    }
+    .rating-badge.high { color: var(--cyan); border-color: var(--cyan); }
+    .rating-label { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); }
+
+    /* ─────────────────────────────────────────────
+       ██ SENTIMENT ANALYSIS SECTION — HERO FEATURE
+    ───────────────────────────────────────────── */
+    .sentiment-hero {
+      margin-bottom: 2rem;
+      background: var(--bg-deep);
+      border: 1px solid var(--border-h);
+      border-radius: 14px; overflow: hidden;
+    }
+
+    .sentiment-hero-head {
+      display: flex; align-items: center; gap: 0.75rem;
+      padding: 1rem 1.5rem;
+      background: rgba(0,220,190,0.06);
+      border-bottom: 1px solid var(--border);
+    }
+    .ai-badge {
+      font-family: var(--mono); font-size: 0.6rem; font-weight: bold;
+      letter-spacing: 0.15em; text-transform: uppercase;
+      background: var(--cyan); color: #070e1a;
+      border-radius: 4px; padding: 0.2rem 0.55rem;
+    }
+    .sentiment-hero-title {
+      font-family: var(--disp); font-weight: 700;
+      font-size: 1rem; letter-spacing: 0.04em;
+      color: var(--txt);
+    }
+    .sentiment-hero-sub {
+      margin-left: auto;
+      font-family: var(--mono); font-size: 0.63rem; color: var(--muted);
+    }
+
+    /* Counter cards row */
+    .sentiment-counters {
+      display: grid; grid-template-columns: 1fr 1fr 1fr;
+      gap: 0; 
+    }
+
+    .sent-counter {
+      padding: 1.5rem 1.2rem;
+      border-right: 1px solid var(--border);
+      text-align: center; position: relative;
+      transition: background 0.2s;
+    }
+    .sent-counter:last-child { border-right: none; }
+    .sent-counter.pos { background: var(--pos-bg); }
+    .sent-counter.neu { background: var(--neu-bg); }
+    .sent-counter.neg { background: var(--neg-bg); }
+
+    .sent-counter-icon { font-size: 1.4rem; margin-bottom: 0.4rem; display: block; }
+
+    .sent-counter-num {
+      font-family: var(--disp); font-weight: 700;
+      font-size: 2.4rem; line-height: 1; display: block;
+      margin-bottom: 0.2rem;
+    }
+    .sent-counter.pos .sent-counter-num { color: var(--pos-txt); }
+    .sent-counter.neu .sent-counter-num { color: var(--neu-txt); }
+    .sent-counter.neg .sent-counter-num { color: var(--neg-txt); }
+
+    .sent-counter-label {
+      font-family: var(--mono); font-size: 0.65rem;
+      letter-spacing: 0.12em; text-transform: uppercase;
+    }
+    .sent-counter.pos .sent-counter-label { color: var(--pos-txt); }
+    .sent-counter.neu .sent-counter-label { color: var(--neu-txt); }
+    .sent-counter.neg .sent-counter-label { color: var(--neg-txt); }
+
+    .sent-counter-pct {
+      font-family: var(--mono); font-size: 0.65rem;
+      color: var(--muted); margin-top: 0.3rem; display: block;
+    }
+
+    /* Bar chart inside sentiment hero */
+    .sentiment-bar-section {
+      padding: 1rem 1.5rem 1.2rem;
+      border-top: 1px solid var(--border);
+    }
+    .bar-label {
+      font-family: var(--mono); font-size: 0.6rem; color: var(--muted);
+      letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.6rem;
+    }
+    .bar-track {
+      height: 10px; border-radius: 5px; overflow: hidden;
+      background: rgba(255,255,255,0.05);
+      display: flex; gap: 2px;
+    }
+    .bar-seg {
+      height: 100%; border-radius: 3px;
+      transition: width 1s cubic-bezier(0.16,1,0.3,1);
+    }
+    .bar-seg.pos { background: var(--pos-txt); }
+    .bar-seg.neu { background: var(--neu-txt); }
+    .bar-seg.neg { background: var(--neg-txt); }
+    .bar-legend {
+      display: flex; gap: 1.2rem; margin-top: 0.55rem;
+    }
+    .bar-legend-item {
+      display: flex; align-items: center; gap: 0.35rem;
+      font-family: var(--mono); font-size: 0.62rem; color: var(--muted);
+    }
+    .bar-legend-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+    }
+
+    /* ── Filter Row ── */
+    .filter-row {
+      display: flex; align-items: center; gap: 0.6rem;
+      margin-bottom: 1.2rem; flex-wrap: wrap;
+    }
+    .filter-label {
+      font-family: var(--mono); font-size: 0.65rem;
+      color: var(--muted); letter-spacing: 0.1em;
+    }
+    .filter-btn {
+      font-family: var(--mono); font-size: 0.65rem; letter-spacing: 0.08em;
+      color: var(--muted); border: 1px solid var(--border);
+      border-radius: 5px; padding: 0.28rem 0.7rem;
+      background: transparent; cursor: pointer;
+      transition: all 0.15s;
+      text-transform: uppercase;
+    }
+    .filter-btn:hover  { color: var(--txt); border-color: var(--border-h); }
+    .filter-btn.active { color: var(--bg); background: var(--cyan); border-color: var(--cyan); }
+    .filter-btn.pos.active { background: var(--pos-txt); border-color: var(--pos-txt); color: #070e1a; }
+    .filter-btn.neu.active { background: var(--neu-txt); border-color: var(--neu-txt); color: #070e1a; }
+    .filter-btn.neg.active { background: var(--neg-txt); border-color: var(--neg-txt); color: #fff; }
+
+    .review-count-label {
+      margin-left: auto;
+      font-family: var(--mono); font-size: 0.63rem; color: var(--muted);
+    }
+
+    /* ── Review Card ── */
+    .review-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden;
+      margin-bottom: 0.85rem;
+      transition: border-color 0.2s;
+    }
+    .review-card:hover { border-color: rgba(0,220,190,0.28); }
+
+    /* Sentiment stripe on left */
+    .review-card.pos { border-left: 3px solid var(--pos-txt); }
+    .review-card.neu { border-left: 3px solid var(--neu-txt); }
+    .review-card.neg { border-left: 3px solid var(--neg-txt); }
+
+    .review-top {
+      display: flex; align-items: flex-start; gap: 1rem;
+      padding: 1rem 1.1rem 0.75rem;
+    }
+
+    .author-img {
+      width: 44px; height: 44px; border-radius: 50%;
+      object-fit: cover; flex-shrink: 0;
+      border: 2px solid var(--border);
+      background: var(--bg-deep);
+    }
+    .author-img.fallback {
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; opacity: 0.4;
+    }
+
+    .review-meta { flex: 1; }
+    .review-author {
+      font-family: var(--disp); font-weight: 700;
+      font-size: 0.92rem; margin-bottom: 0.25rem;
+    }
+    .review-sub {
+      display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap;
+    }
+    .review-stars {
+      font-family: var(--mono); font-size: 0.72rem; color: var(--amber);
+    }
+    .review-date {
+      font-family: var(--mono); font-size: 0.62rem; color: var(--muted);
+    }
+
+    /* ── AI Sentiment Badge — the STAR of the show ── */
+    .sentiment-badge {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.28rem 0.7rem; border-radius: 6px;
+      font-family: var(--mono); font-size: 0.65rem; font-weight: bold;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      border: 1px solid transparent;
+      position: relative;
+    }
+    .sentiment-badge::before {
+      content: 'AI';
+      font-size: 0.5rem; letter-spacing: 0.08em;
+      background: rgba(0,0,0,0.3); border-radius: 3px;
+      padding: 0.05rem 0.3rem; margin-right: 0.1rem;
+    }
+    .sentiment-badge.Positive {
+      background: var(--pos-bg); border-color: var(--pos-bdr); color: var(--pos-txt);
+    }
+    .sentiment-badge.Neutral {
+      background: var(--neu-bg); border-color: var(--neu-bdr); color: var(--neu-txt);
+    }
+    .sentiment-badge.Negative {
+      background: var(--neg-bg); border-color: var(--neg-bdr); color: var(--neg-txt);
+    }
+
+    /* Review text */
+    .review-text {
+      padding: 0 1.1rem 1rem;
+      font-family: var(--ui); font-size: 0.9rem;
+      color: rgba(221,238,255,0.82);
+      line-height: 1.65;
+    }
+    .review-text.collapsed {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .expand-btn {
+      background: none; border: none; cursor: pointer;
+      font-family: var(--mono); font-size: 0.62rem;
+      color: var(--cyan); padding: 0 1.1rem 0.9rem;
+      display: block; letter-spacing: 0.08em;
+    }
+    .expand-btn:hover { text-decoration: underline; }
+
+    /* ── Loading / Error / Empty ── */
+    .loading-state {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 5rem 2rem; gap: 1.2rem;
+    }
+    .spinner {
+      width: 44px; height: 44px;
+      border: 2px solid var(--border);
+      border-top-color: var(--cyan);
+      border-radius: 50%;
+      animation: spin 0.85s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-txt {
+      font-family: var(--mono); font-size: 0.72rem;
+      color: var(--muted); letter-spacing: 0.15em;
+    }
+
+    .err-box {
+      background: rgba(255,77,109,0.06);
+      border: 1px solid rgba(255,77,109,0.28);
+      border-radius: 8px; padding: 1.5rem 2rem;
+      display: flex; align-items: center; gap: 1rem;
+      font-family: var(--mono); margin: 1.5rem 0;
+    }
+    .err-icon { color: var(--red); font-size: 1.3rem; }
+    .err-title { color: var(--red); font-size: 0.78rem; letter-spacing: 0.08em; margin-bottom: 0.25rem; }
+    .err-msg { color: var(--muted); font-size: 0.7rem; }
+
+    .empty-state {
+      text-align: center; padding: 4rem 2rem;
+      font-family: var(--mono); font-size: 0.75rem;
+      color: var(--muted); letter-spacing: 0.1em;
+    }
+
+    /* ── Section divider ── */
+    .section-divider {
+      display: flex; align-items: center; gap: 0.8rem;
+      margin-bottom: 1rem;
+    }
+    .divider-title {
+      font-family: var(--disp); font-weight: 700;
+      font-size: 0.9rem; letter-spacing: 0.06em;
+      text-transform: uppercase; white-space: nowrap;
+    }
+    .divider-line {
+      flex: 1; height: 1px;
+      background: linear-gradient(90deg, var(--border), transparent);
+    }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center; padding: 2rem;
+      border-top: 1px solid var(--border);
+      font-family: var(--mono); font-size: 0.65rem; color: var(--muted);
+    }
+    footer span { color: var(--cyan); }
+
+    @media (max-width: 600px) {
+      .topbar, .page { padding-left: 1rem; padding-right: 1rem; }
+      .biz-header { flex-direction: column; }
+      .sentiment-counters { grid-template-columns: 1fr; }
+      .sent-counter { border-right: none; border-bottom: 1px solid var(--border); }
+      .sent-counter:last-child { border-bottom: none; }
+    }
+
+    /* ── Feedbacks Section ── */
+    .feedback-section {
+      margin-bottom: 2rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden;
+    }
+
+    .feedback-head {
+      display: flex; align-items: center; gap: 0.75rem;
+      padding: 0.9rem 1.3rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255,182,39,0.04);
+    }
+
+    .feedback-head-title {
+      font-family: var(--disp); font-weight: 700;
+      font-size: 0.95rem; letter-spacing: 0.04em;
+    }
+
+    .feedback-tag {
+      font-family: var(--mono); font-size: 0.58rem;
+      font-weight: bold; letter-spacing: 0.14em;
+      text-transform: uppercase; border-radius: 4px;
+      padding: 0.18rem 0.5rem;
+    }
+    .feedback-tag.pos { background: var(--pos-bg); color: var(--pos-txt); border: 1px solid var(--pos-bdr); }
+    .feedback-tag.neg { background: var(--neg-bg); color: var(--neg-txt); border: 1px solid var(--neg-bdr); }
+
+    .feedback-head-sub {
+      margin-left: auto;
+      font-family: var(--mono); font-size: 0.62rem; color: var(--muted);
+    }
+
+    .feedback-cols {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+    }
+
+    .feedback-col {
+      padding: 1.1rem 1.3rem;
+    }
+    .feedback-col.pos { border-right: 1px solid var(--border); }
+
+    .feedback-col-label {
+      display: flex; align-items: center; gap: 0.5rem;
+      font-family: var(--mono); font-size: 0.62rem;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      margin-bottom: 0.8rem;
+    }
+    .feedback-col.pos .feedback-col-label { color: var(--pos-txt); }
+    .feedback-col.neg .feedback-col-label { color: var(--neg-txt); }
+
+    .feedback-item {
+      display: flex; align-items: flex-start; gap: 0.6rem;
+      font-family: var(--ui); font-size: 0.88rem;
+      color: rgba(221,238,255,0.82); line-height: 1.55;
+      padding: 0.55rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .feedback-item:last-child { border-bottom: none; }
+
+    .feedback-bullet {
+      flex-shrink: 0; margin-top: 3px;
+      font-size: 0.65rem;
+    }
+    .feedback-col.pos .feedback-bullet { color: var(--pos-txt); }
+    .feedback-col.neg .feedback-bullet { color: var(--neg-txt); }
+
+    .feedback-loading {
+      padding: 1.5rem 1.3rem;
+      font-family: var(--mono); font-size: 0.7rem;
+      color: var(--muted); letter-spacing: 0.1em;
+    }
+
+    @media (max-width: 600px) {
+      .feedback-cols { grid-template-columns: 1fr; }
+      .feedback-col.pos { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="logo" href="index.html">
+    <div class="logo-dot"></div>
+    <span class="logo-name">Sentiment<span>Nexus</span></span>
+  </a>
+  <a class="back-btn" href="index.html">← BACK TO DASHBOARD</a>
+</header>
+
+<div class="page">
+  <!-- Business header — populated by JS -->
+  <div class="biz-header" id="biz-header" style="display:none">
+    <div id="biz-img-wrap"></div>
+    <div class="biz-header-info">
+      <div class="biz-header-tag">BUSINESS PROFILE</div>
+      <div class="biz-header-name" id="biz-name">—</div>
+      <div class="biz-header-addr">
+        <span class="pin">◉</span>
+        <span id="biz-addr">—</span>
+      </div>
+      <div class="biz-rating">
+        <span class="rating-badge" id="biz-rating-badge">★ —</span>
+        <span class="rating-label">GOOGLE RATING</span>
+      </div>
+    </div>
+  </div>
+
+    <!-- ── Feedback Highlight Strip ── -->
+  <div class="feedback-section" id="feedback-section" style="display:none">
+    <div class="feedback-head">
+      <span class="feedback-tag pos">✦ POSITIVE</span>
+      <span class="feedback-tag neg">✦ NEGATIVE</span>
+      <span class="feedback-head-title">Key Customer Feedback Highlights</span>
+      <span class="feedback-head-sub">AI-extracted summary points</span>
+    </div>
+    <div id="feedback-body">
+      <div class="feedback-loading">LOADING FEEDBACK...</div>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <div id="reviews-data">
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p class="loading-txt">FETCHING REVIEWS...</p>
+    </div>
+  </div>
+
+</div>
+
+<footer><span>SentimentNexus</span> · AI-Powered Sentiment Analysis</footer>
+
+<!-- Replace with <script src="config.js"></script> if needed -->
+<script>
+  const BASE_URL = 'http://127.0.0.1:8000';
+</script>
+
+<script>
+  /* ─────────────────────────────────────────────────────
+     State
+  ───────────────────────────────────────────────────── */
+  let allReviews = [];
+  let currentFilter = 'all';
+
+  /* ─────────────────────────────────────────────────────
+     Build Business Header
+  ───────────────────────────────────────────────────── */
+  function populateBizHeader(info) {
+    if (!info) return;
+    document.getElementById('biz-header').style.display = 'flex';
+    document.getElementById('biz-name').textContent = info.official_name || 'Unknown Business';
+    document.getElementById('biz-addr').textContent = info.address || 'Address unavailable';
+
+    const r = info.google_rating ?? info.rating ?? '—';
+    const badge = document.getElementById('biz-rating-badge');
+    badge.textContent = '★ ' + r;
+    const rNum = parseFloat(r);
+    if (!isNaN(rNum) && rNum >= 4.5) badge.classList.add('high');
+
+    const wrap = document.getElementById('biz-img-wrap');
+    if (info.photo && info.photo.trim()) {
+      const img = document.createElement('img');
+      img.src = info.photo;
+      img.className = 'biz-header-img';
+      img.alt = info.official_name;
+      img.onerror = () => { img.className = 'biz-header-img placeholder'; img.textContent = '🏢'; };
+      wrap.appendChild(img);
+    } else {
+      wrap.innerHTML = `<div class="biz-header-img placeholder">🏢</div>`;
+    }
+  }
+
+  /* ─────────────────────────────────────────────────────
+     Build Sentiment Hero Section
+  ───────────────────────────────────────────────────── */
+  function buildSentimentHero(counts, total) {
+    const pos = counts.positive || 0;
+    const neu = counts.neutral  || 0;
+    const neg = counts.negative || 0;
+    const tot = pos + neu + neg || 1;
+    const pct = v => ((v / tot) * 100).toFixed(1);
+    const w   = v => Math.max(1, (v / tot) * 100).toFixed(2);
+
+    return `
+      <div class="sentiment-hero">
+        <div class="sentiment-hero-head">
+          <span class="ai-badge">AI MODEL</span>
+          <span class="sentiment-hero-title">Sentiment Analysis Results</span>
+          <span class="sentiment-hero-sub">${total} reviews analysed</span>
+        </div>
+
+        <div class="sentiment-counters">
+          <div class="sent-counter pos">
+            <span class="sent-counter-icon">😊</span>
+            <span class="sent-counter-num" id="cnt-pos">0</span>
+            <span class="sent-counter-label">Positive</span>
+            <span class="sent-counter-pct">${pct(pos)}% of reviews</span>
+          </div>
+          <div class="sent-counter neu">
+            <span class="sent-counter-icon">😐</span>
+            <span class="sent-counter-num" id="cnt-neu">0</span>
+            <span class="sent-counter-label">Neutral</span>
+            <span class="sent-counter-pct">${pct(neu)}% of reviews</span>
+          </div>
+          <div class="sent-counter neg">
+            <span class="sent-counter-icon">😞</span>
+            <span class="sent-counter-num" id="cnt-neg">0</span>
+            <span class="sent-counter-label">Negative</span>
+            <span class="sent-counter-pct">${pct(neg)}% of reviews</span>
+          </div>
+        </div>
+
+        <div class="sentiment-bar-section">
+          <div class="bar-label">SENTIMENT DISTRIBUTION</div>
+          <div class="bar-track" id="sent-bar">
+            <div class="bar-seg pos" id="bar-pos" style="width:0%"></div>
+            <div class="bar-seg neu" id="bar-neu" style="width:0%"></div>
+            <div class="bar-seg neg" id="bar-neg" style="width:0%"></div>
+          </div>
+          <div class="bar-legend">
+            <div class="bar-legend-item">
+              <div class="bar-legend-dot" style="background:var(--pos-txt)"></div>Positive
+            </div>
+            <div class="bar-legend-item">
+              <div class="bar-legend-dot" style="background:var(--neu-txt)"></div>Neutral
+            </div>
+            <div class="bar-legend-item">
+              <div class="bar-legend-dot" style="background:var(--neg-txt)"></div>Negative
+            </div>
+          </div>
+        </div>
+      </div>`;
+
+    /* Note: actual counter animation + bar widths are applied after insertion */
+  }
+
+  function animateSentiment(counts) {
+    const pos = counts.positive || 0;
+    const neu = counts.neutral  || 0;
+    const neg = counts.negative || 0;
+    const tot = pos + neu + neg || 1;
+    const w = v => Math.max(1, (v / tot) * 100).toFixed(2);
+
+    /* Count-up animation */
+    function countUp(id, target, color) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      let cur = 0;
+      const step = Math.ceil(target / 30);
+      const timer = setInterval(() => {
+        cur = Math.min(cur + step, target);
+        el.textContent = cur;
+        if (cur >= target) clearInterval(timer);
+      }, 30);
+    }
+    countUp('cnt-pos', pos);
+    countUp('cnt-neu', neu);
+    countUp('cnt-neg', neg);
+
+    /* Bar animation after paint */
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const bp = document.getElementById('bar-pos');
+      const bn = document.getElementById('bar-neu');
+      const bg = document.getElementById('bar-neg');
+      if (bp) bp.style.width = w(pos) + '%';
+      if (bn) bn.style.width = w(neu) + '%';
+      if (bg) bg.style.width = w(neg) + '%';
+    }));
+  }
+
+  /* ─────────────────────────────────────────────────────
+     Build Individual Review Card
+  ───────────────────────────────────────────────────── */
+  function sentimentClass(s) {
+    if (!s) return 'neu';
+    const sl = s.toLowerCase();
+    if (sl === 'positive') return 'pos';
+    if (sl === 'negative') return 'neg';
+    return 'neu';
+  }
+
+  function starsHTML(r) {
+    const n = parseFloat(r);
+    if (isNaN(n)) return r || '—';
+    const full = Math.floor(n);
+    let s = '';
+    for (let i = 0; i < 5; i++) s += i < full ? '★' : '☆';
+    return s + ' ' + n.toFixed(1);
+  }
+
+  let cardId = 0;
+  function makeReviewCard(review) {
+    cardId++;
+    const sc = sentimentClass(review.sentiment);
+    const sentiment = review.sentiment || 'Neutral';
+    const hasText = review.review_text && review.review_text.trim().length > 0;
+    const longText = hasText && review.review_text.trim().length > 200;
+    const cid = 'rv-' + cardId;
+
+    const imgHTML = (review.author_img && review.author_img.trim())
+      ? `<img class="author-img" src="${review.author_img}" alt="${review.author}"
+             onerror="this.className='author-img fallback';this.innerHTML='👤'">`
+      : `<div class="author-img fallback">👤</div>`;
+
+    return `
+      <div class="review-card ${sc}">
+        <div class="review-top">
+          ${imgHTML}
+          <div class="review-meta">
+            <div class="review-author">${review.author || 'Anonymous'}</div>
+            <div class="review-sub">
+              <span class="review-stars">${starsHTML(review.rating)}</span>
+              <span class="review-date">${review.published_at || ''}</span>
+            </div>
+          </div>
+          <span class="sentiment-badge ${sentiment}">${sentiment}</span>
+        </div>
+        ${hasText ? `
+          <p class="review-text ${longText ? 'collapsed' : ''}" id="${cid}-txt">
+            ${review.review_text}
+          </p>
+          ${longText ? `
+            <button class="expand-btn" id="${cid}-btn"
+              onclick="toggleExpand('${cid}')">READ MORE ↓</button>` : ''}
+        ` : ''}
+      </div>`;
+  }
+
+  function toggleExpand(cid) {
+    const txt = document.getElementById(cid + '-txt');
+    const btn = document.getElementById(cid + '-btn');
+    if (!txt) return;
+    const collapsed = txt.classList.toggle('collapsed');
+    if (btn) btn.textContent = collapsed ? 'READ MORE ↓' : 'SHOW LESS ↑';
+  }
+
+  /* ─────────────────────────────────────────────────────
+     Render Reviews + Filter
+  ───────────────────────────────────────────────────── */
+  function renderReviews(reviews, filter) {
+    const filtered = filter === 'all'
+      ? reviews
+      : reviews.filter(r => (r.sentiment || 'Neutral').toLowerCase() === filter);
+
+    const list = document.getElementById('review-list');
+    if (!list) return;
+
+    document.getElementById('visible-count').textContent =
+      `SHOWING ${filtered.length} / ${reviews.length} REVIEWS`;
+
+    if (filtered.length === 0) {
+      list.innerHTML = `<div class="empty-state">NO REVIEWS MATCH THIS FILTER</div>`;
+      return;
+    }
+    list.innerHTML = filtered.map(makeReviewCard).join('');
+  }
+
+  function setFilter(f) {
+    currentFilter = f;
+    document.querySelectorAll('.filter-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.filter === f);
+    });
+    renderReviews(allReviews, f);
+  }
+
+  /* ─────────────────────────────────────────────────────
+     Main Display Function
+  ───────────────────────────────────────────────────── */
+  function displayAll(data) {
+    const { reviews, sentiment_counts } = data;
+    allReviews = reviews;
+
+    const container = document.getElementById('reviews-data');
+    const total = reviews.length;
+
+    let html = buildSentimentHero(sentiment_counts, total);
+
+    html += `
+      <div class="section-divider">
+        <h2 class="divider-title">Customer Reviews</h2>
+        <div class="divider-line"></div>
+      </div>
+
+      <div class="filter-row">
+        <span class="filter-label">FILTER:</span>
+        <button class="filter-btn active" data-filter="all"    onclick="setFilter('all')">ALL</button>
+        <button class="filter-btn pos"    data-filter="positive" onclick="setFilter('positive')">😊 POSITIVE</button>
+        <button class="filter-btn neu"    data-filter="neutral"  onclick="setFilter('neutral')">😐 NEUTRAL</button>
+        <button class="filter-btn neg"    data-filter="negative" onclick="setFilter('negative')">😞 NEGATIVE</button>
+        <span class="review-count-label" id="visible-count"></span>
+      </div>
+
+      <div id="review-list"></div>`;
+
+    container.innerHTML = html;
+
+    /* Animate counters + bars */
+    animateSentiment(sentiment_counts);
+
+    /* Render review list */
+    renderReviews(reviews, 'all');
+    document.getElementById('visible-count').textContent =
+      `SHOWING ${reviews.length} / ${total} REVIEWS`;
+  }
+  
+  /* ─────────────────────────────────────────────────────
+     Fetch
+  ───────────────────────────────────────────────────── */
+  async function loadReviews(filename) {
+    try {
+      const res = await fetch(`${BASE_URL}/show-reviews?filename=${filename}`);
+      const data = await res.json();
+
+      if (res.ok) {
+        displayAll(data);
+      } else {
+        showErr(data.detail || 'Error fetching reviews.');
+      }
+    } catch (e) {
+      showErr('Cannot connect to ' + BASE_URL + ' — is the FastAPI server running?');
+    }
+  }
+
+  function showErr(msg) {
+    document.getElementById('reviews-data').innerHTML = `
+      <div class="err-box">
+        <span class="err-icon">⚠</span>
+        <div>
+          <div class="err-title">CONNECTION FAILURE</div>
+          <div class="err-msg">${msg}</div>
+        </div>
+      </div>`;
+  }
+
+  /* ─────────────────────────────────────────────────────
+     Init — also tries to load business info for header
+  ───────────────────────────────────────────────────── */
+  const businessFilename = sessionStorage.getItem('business_filename');
+
+  if (!businessFilename) {
+    showErr('No business selected. <a href="index.html" style="color:var(--cyan)">Go back to dashboard</a>');
+  } else {
+    /* Try to load business info for the header */
+    fetch(`${BASE_URL}/show-businesses`)
+      .then(r => r.json())
+      .then(data => {
+        const biz = data.find(b => b.filename === businessFilename);
+        if (biz) populateBizHeader(biz);
+      })
+      .catch(() => {}); /* silently fail — header is optional */
+
+    loadReviews(businessFilename);
+    loadFeedbacks(businessFilename);
+  }
+
+  /* ─────────────────────────────────────────────────────
+     Feedbacks
+  ───────────────────────────────────────────────────── */
+  async function loadFeedbacks(filename) {
+    try {
+      const res = await fetch(`${BASE_URL}/show-feedbacks?filename=${filename}`);
+      if (!res.ok) return; // silently skip if no feedback file exists
+
+      const data = await res.json();
+      const positives = data.positives || [];
+      const negatives = data.negatives || [];
+
+      if (positives.length === 0 && negatives.length === 0) return;
+
+      const posHTML = positives.map(p => `
+        <div class="feedback-item">
+          <span class="feedback-bullet">▶</span>
+          <span>${p}</span>
+        </div>`).join('');
+
+      const negHTML = negatives.map(n => `
+        <div class="feedback-item">
+          <span class="feedback-bullet">▶</span>
+          <span>${n}</span>
+        </div>`).join('');
+
+      document.getElementById('feedback-body').innerHTML = `
+        <div class="feedback-cols">
+          <div class="feedback-col pos">
+            <div class="feedback-col-label">😊 What customers loved (${positives.length})</div>
+            ${posHTML || '<div class="feedback-item"><span class="feedback-bullet">—</span><span>No positive feedback recorded.</span></div>'}
+          </div>
+          <div class="feedback-col neg">
+            <div class="feedback-col-label">😞 What customers flagged (${negatives.length})</div>
+            ${negHTML || '<div class="feedback-item"><span class="feedback-bullet">—</span><span>No negative feedback recorded.</span></div>'}
+          </div>
+        </div>`;
+
+      document.getElementById('feedback-section').style.display = 'block';
+
+    } catch (e) {
+      // silently ignore — feedback is optional
+    }
+  }
+</script>
+</body>
+</html>

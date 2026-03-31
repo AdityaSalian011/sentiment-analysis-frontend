@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SentimentNexus — Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&family=Exo+2:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:       #070e1a;
+      --bg-card:  #0b1626;
+      --border:   rgba(0,220,190,0.15);
+      --border-h: rgba(0,220,190,0.45);
+      --cyan:     #00dcbe;
+      --amber:    #ffb627;
+      --red:      #ff4d6d;
+      --txt:      #ddeeff;
+      --muted:    #5a7590;
+      --mono:     'Share Tech Mono', monospace;
+      --disp:     'Exo 2', sans-serif;
+      --ui:       'Rajdhani', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--txt);
+      font-family: var(--ui);
+      min-height: 100vh;
+    }
+
+    /* ── Topbar ── */
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2rem; height: 56px;
+      background: rgba(7,14,26,0.97);
+      border-bottom: 1px solid var(--border);
+    }
+    .logo { display: flex; align-items: center; gap: 0.65rem; }
+    .logo-dot {
+      width: 28px; height: 28px; border-radius: 6px;
+      border: 1.5px solid var(--cyan);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .logo-dot::before {
+      content: ''; width: 8px; height: 8px;
+      border-radius: 50%; background: var(--cyan);
+    }
+    .logo-name {
+      font-family: var(--disp); font-weight: 700;
+      font-size: 1.05rem; letter-spacing: 0.06em;
+    }
+    .logo-name span { color: var(--cyan); }
+    .topbar-right {
+      display: flex; align-items: center; gap: 0.5rem;
+      font-family: var(--mono); font-size: 0.68rem; color: var(--muted);
+    }
+    .live { color: var(--cyan); }
+    .live::before {
+      content: '● ';
+      animation: blink 1.8s ease-in-out infinite;
+    }
+    @keyframes blink { 50% { opacity: 0.2; } }
+
+    /* ── Hero ── */
+    .hero {
+      max-width: 1280px; margin: 0 auto;
+      padding: 2.5rem 2rem 1.2rem;
+    }
+    .hero-tag {
+      font-family: var(--mono); font-size: 0.68rem;
+      color: var(--cyan); letter-spacing: 0.2em;
+      text-transform: uppercase; margin-bottom: 0.5rem;
+    }
+    .hero-tag::before { content: '> '; opacity: 0.5; }
+    .hero h1 {
+      font-family: var(--disp); font-weight: 700;
+      font-size: clamp(1.7rem, 3.5vw, 2.6rem);
+      line-height: 1.15; margin-bottom: 0.5rem;
+    }
+    .hero h1 em { font-style: normal; color: var(--cyan); }
+    .hero-sub {
+      font-family: var(--mono); font-size: 0.75rem;
+      color: var(--muted); line-height: 1.6;
+    }
+
+    /* ── Main ── */
+    main {
+      max-width: 1280px; margin: 0 auto;
+      padding: 0 2rem 4rem;
+    }
+
+    /* ── Section Header ── */
+    .sec-head {
+      display: flex; align-items: center; gap: 0.8rem;
+      margin-bottom: 1.2rem;
+    }
+    .sec-label {
+      font-family: var(--mono); font-size: 0.62rem;
+      color: var(--muted); letter-spacing: 0.14em;
+      text-transform: uppercase; white-space: nowrap;
+    }
+    .sec-title {
+      font-family: var(--disp); font-weight: 700;
+      font-size: 0.95rem; letter-spacing: 0.05em;
+      text-transform: uppercase; white-space: nowrap;
+    }
+    .sec-line {
+      flex: 1; height: 1px;
+      background: linear-gradient(90deg, var(--border), transparent);
+    }
+    .sec-count {
+      font-family: var(--mono); font-size: 0.65rem; color: var(--cyan);
+      border: 1px solid var(--border); border-radius: 4px;
+      padding: 0.1rem 0.45rem; white-space: nowrap;
+    }
+
+    .biz-section { margin-bottom: 3.5rem; }
+
+    /* ── Card Grid ── */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 1rem;
+    }
+
+    /* ── Business Card ── */
+    .biz-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .biz-card:hover {
+      border-color: var(--border-h);
+      transform: translateY(-3px);
+    }
+
+    .card-img {
+      width: 100%; height: 160px; overflow: hidden;
+      background: #080f1e; position: relative;
+    }
+    .card-img img {
+      width: 100%; height: 100%; object-fit: cover;
+      transition: transform 0.3s;
+      filter: brightness(0.88);
+    }
+    .biz-card:hover .card-img img { transform: scale(1.03); }
+
+    .no-img {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 0.4rem;
+      font-family: var(--mono); font-size: 0.65rem; color: var(--muted);
+    }
+    .no-img span { font-size: 1.8rem; opacity: 0.25; }
+
+    .rating-tag {
+      position: absolute; top: 8px; right: 8px;
+      background: rgba(7,14,26,0.9);
+      border: 1px solid var(--amber);
+      border-radius: 6px; padding: 0.22rem 0.5rem;
+      font-family: var(--mono); font-size: 0.78rem;
+      color: var(--amber); font-weight: bold;
+    }
+    .rating-tag.high { border-color: var(--cyan); color: var(--cyan); }
+
+    .card-body { padding: 0.9rem 1rem 0.8rem; }
+    .card-node {
+      font-family: var(--mono); font-size: 0.6rem;
+      color: var(--muted); letter-spacing: 0.1em; margin-bottom: 0.35rem;
+    }
+    .card-name {
+      font-family: var(--disp); font-weight: 700;
+      font-size: 0.95rem; line-height: 1.3; margin-bottom: 0.5rem;
+    }
+    .card-addr {
+      display: flex; gap: 0.4rem; align-items: flex-start;
+      font-family: var(--mono); font-size: 0.67rem;
+      color: var(--muted); line-height: 1.5;
+    }
+    .card-addr .pin { color: var(--red); flex-shrink: 0; margin-top: 1px; }
+
+    .card-foot {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.5rem 1rem;
+      border-top: 1px solid var(--border);
+    }
+    .card-foot-label {
+      font-family: var(--mono); font-size: 0.62rem;
+      color: var(--muted); letter-spacing: 0.08em;
+    }
+    .card-arrow {
+      font-family: var(--mono); font-size: 0.62rem;
+      color: var(--cyan); letter-spacing: 0.06em;
+      border: 1px solid var(--border); border-radius: 4px;
+      padding: 0.2rem 0.5rem;
+    }
+    .biz-card:hover .card-arrow { border-color: var(--border-h); }
+
+    /* ── Loading ── */
+    .loading-state {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 5rem 2rem; gap: 1.2rem;
+    }
+    .spinner {
+      width: 44px; height: 44px;
+      border: 2px solid var(--border);
+      border-top-color: var(--cyan);
+      border-radius: 50%;
+      animation: spin 0.85s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-txt {
+      font-family: var(--mono); font-size: 0.72rem;
+      color: var(--muted); letter-spacing: 0.15em;
+    }
+
+    /* ── Error ── */
+    .err-box {
+      background: rgba(255,77,109,0.06);
+      border: 1px solid rgba(255,77,109,0.28);
+      border-radius: 8px; padding: 1.5rem 2rem;
+      display: flex; align-items: center; gap: 1rem;
+      font-family: var(--mono); margin: 1.5rem 0;
+    }
+    .err-icon { color: var(--red); font-size: 1.3rem; }
+    .err-title { color: var(--red); font-size: 0.78rem; letter-spacing: 0.08em; margin-bottom: 0.25rem; }
+    .err-msg { color: var(--muted); font-size: 0.7rem; }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center; padding: 2rem;
+      border-top: 1px solid var(--border);
+      font-family: var(--mono); font-size: 0.65rem;
+      color: var(--muted);
+    }
+    footer span { color: var(--cyan); }
+
+    @media (max-width: 600px) {
+      .topbar, .hero, .stats-row, main { padding-left: 1rem; padding-right: 1rem; }
+      .sec-title { font-size: 0.8rem; }
+    }
+    
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    <span class="logo-name">Sentiment<span>Nexus</span></span>
+  </div>
+  <div class="topbar-right">
+    <span class="live">LIVE</span>
+    <span id="top-count" style="color:var(--txt)">—</span>
+    <span>businesses loaded</span>
+  </div>
+</header>
+
+<section class="hero">
+  <p class="hero-tag">Local Business Intelligence — Thane</p>
+  <h1>Business <em>Sentiment</em><br/>Analytics Dashboard</h1>
+  <p class="hero-sub">// Click any business card to explore its reviews &amp; AI sentiment analysis</p>
+</section>
+
+<main id="main">
+  <div class="loading-state">
+    <div class="spinner"></div>
+    <p class="loading-txt">LOADING BUSINESSES...</p>
+  </div>
+</main>
+
+<footer><span>SentimentNexus</span> · Thane Local Business Intelligence</footer>
+
+<!-- Replace this with <script src="config.js"></script> if you have a config file -->
+<script>
+  const BASE_URL = 'http://127.0.0.1:8000';
+</script>
+
+<script>
+  const CATS = [
+    {
+      id: 'street', label: '01 // STREET FOOD',
+      title: 'Street Food & Local Food Legends',
+      kw: ['misal','vada','vadapav','metkut','gajanan','mamledaar','mamledar',
+           'farsan','bhel','dabeli','frankie','idli','dosa','poha','chaat',
+           'pani puri','street','snack','wada'],
+    },
+    {
+      id: 'sweets', label: '02 // SWEETS & CANTEEN',
+      title: 'Mithaiwala, Irani & Local Canteens',
+      kw: ['sweet','sweets','mithai','mithaiwala','irani','canteen','bakery',
+           'halwai','ladoo','pedha','barfi','tip top','bun maska','chai'],
+    },
+    {
+      id: 'market', label: '03 // JAMBLI MARKET BELT',
+      title: "Thane's Jambli Naka Market & Traders",
+      kw: ['oil','fashion','factory','kesarbaug','jambli','hardware','cloth',
+           'textile','saree','merchant','trader','wholesale','kirana','provision','grocery'],
+    },
+    {
+      id: 'corporate', label: '04 // CORPORATE & SERVICES',
+      title: 'IT Parks, Offices & Professional Services',
+      kw: ['it park','solutions','ashar','raj laxmi','corporate','tech',
+           'software','agency','consultant','office','finance','bank',
+           'insurance','digital','laxmi'],
+    },
+    {
+      id: 'malls', label: '05 // MALLS & SOCIETIES',
+      title: 'Malls, Townships & Gated Communities',
+      kw: ['mall','lakeshore','lodha','society','township','residency',
+           'tower','plaza','hub','centre','center','lifestyle','pvr'],
+    },
+    { id: 'other', label: '06 // OTHER', title: 'Other Local Establishments', kw: [] },
+  ];
+
+  function classify(b) {
+    const hay = ((b.official_name||'') + ' ' + (b.category||'') + ' ' + (b.type||'')).toLowerCase();
+    for (const c of CATS) {
+      if (c.id === 'other') continue;
+      if (c.kw.some(k => hay.includes(k))) return c.id;
+    }
+    return 'other';
+  }
+
+  let nodeIdx = 0;
+  function makeCard(b) {
+    nodeIdx++;
+    const rating = b.google_rating ?? b.rating ?? '—';
+    const rNum = parseFloat(rating);
+    const rClass = (!isNaN(rNum) && rNum >= 4.5) ? 'high' : '';
+    const imgHTML = (b.photo && b.photo.trim())
+      ? `<img src="${b.photo}" alt="${b.official_name}" loading="lazy"
+             onerror="this.parentElement.innerHTML='<div class=\\'no-img\\'><span>🏢</span>NO IMAGE</div>'">`
+      : `<div class="no-img"><span>🏢</span>NO IMAGE</div>`;
+
+    return `
+      <div class="biz-card" onclick="goReviews('${b.filename}')">
+        <div class="card-img">
+          ${imgHTML}
+          <div class="rating-tag ${rClass}">★ ${rating}</div>
+        </div>
+        <div class="card-body">
+          <div class="card-node">NODE-${String(nodeIdx).padStart(4,'0')}</div>
+          <div class="card-name">${b.official_name || 'Unknown Business'}</div>
+          <div class="card-addr">
+            <span class="pin">◉</span>
+            <span>${b.address || 'Address unavailable'}</span>
+          </div>
+        </div>
+        <div class="card-foot">
+          <span class="card-foot-label">VIEW REVIEWS &amp; SENTIMENT</span>
+          <span class="card-arrow">INSPECT →</span>
+        </div>
+      </div>`;
+  }
+
+  function render(data) {
+    const main = document.getElementById('main');
+    if (!data || data.length === 0) {
+      main.innerHTML = `<div style="text-align:center;padding:4rem;font-family:var(--mono);font-size:.78rem;color:var(--muted)">NO BUSINESS DATA FOUND</div>`;
+      return;
+    }
+
+    const ratings = data.map(b => parseFloat(b.google_rating)).filter(n => !isNaN(n));
+
+    const groups = {};
+    CATS.forEach(c => groups[c.id] = []);
+    data.forEach(b => groups[classify(b)].push(b));
+
+    let html = '';
+    CATS.forEach(cat => {
+      const list = groups[cat.id];
+      if (!list.length) return;
+      html += `
+        <section class="biz-section">
+          <div class="sec-head">
+            <span class="sec-label">${cat.label}</span>
+            <div class="sec-line"></div>
+            <h2 class="sec-title">${cat.title}</h2>
+            <div class="sec-line" style="background:linear-gradient(90deg,transparent,var(--border))"></div>
+            <span class="sec-count">${list.length} entries</span>
+          </div>
+          <div class="card-grid">${list.map(makeCard).join('')}</div>
+        </section>`;
+    });
+    main.innerHTML = html;
+  }
+
+  function showErr(msg) {
+    document.getElementById('main').innerHTML = `
+      <div class="err-box">
+        <span class="err-icon">⚠</span>
+        <div>
+          <div class="err-title">CONNECTION FAILURE</div>
+          <div class="err-msg">${msg}</div>
+        </div>
+      </div>`;
+  }
+
+  async function loadBusinesses() {
+    try {
+      const res = await fetch(`${BASE_URL}/show-businesses`);
+      const data = await res.json();
+      if (res.ok) render(data);
+      else showErr(data.detail || 'Server returned an error.');
+    } catch (e) {
+      showErr('Cannot connect to ' + BASE_URL + ' — is the FastAPI server running?');
+    }
+  }
+
+  function goReviews(filename) {
+    sessionStorage.setItem('business_filename', filename);
+    window.location.href = 'reviews.html';
+  }
+
+  loadBusinesses();
+</script>
+</body>
+</html>
